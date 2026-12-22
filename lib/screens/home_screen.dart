@@ -224,6 +224,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ],
+                if (_apps.any((a) => a.premium)) ...[
+                  const SizedBox(height: 6),
+                  _PremiumBanner(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const StoreScreen(
+                          title: 'Premium Apps', premiumOnly: true),
+                    )),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 _SectionHeader('Latest', onAll: _openStore),
                 for (final a in _apps.take(5))
@@ -306,6 +315,61 @@ class _SectionHeader extends StatelessWidget {
           ),
           TextButton(onPressed: onAll, child: const Text('See All →')),
         ],
+      ),
+    );
+  }
+}
+
+class _PremiumBanner extends StatelessWidget {
+  const _PremiumBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF2A0F6B), Color(0xFF5B21B6), Color(0xFF7C3AED)],
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.workspace_premium_rounded,
+                color: Color(0xFFFFC928), size: 52),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Premium Apps',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17)),
+                  Text('Unlock More Features',
+                      style: TextStyle(color: Color(0xFFDDD6FE), fontSize: 13)),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFC928),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text('See Premium →',
+                  style: TextStyle(
+                      color: Color(0xFF2A0F6B),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13)),
+            ),
+          ],
+        ),
       ),
     );
   }

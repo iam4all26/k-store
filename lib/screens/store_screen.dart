@@ -14,7 +14,10 @@ class StoreScreen extends StatefulWidget {
     this.category = '',
     this.initialQuery = '',
     this.autofocus = false,
+    this.premiumOnly = false,
   });
+
+  final bool premiumOnly;
 
   final String title;
   final String category;
@@ -71,6 +74,7 @@ class _StoreScreenState extends State<StoreScreen> {
     final q = _search.text.trim().toLowerCase();
     return _apps.where((a) {
       if (widget.category.isNotEmpty && a.category != widget.category) return false;
+      if (widget.premiumOnly && !a.premium) return false;
       if (_filter != 'all' && !a.platforms.contains(_filter)) return false;
       if (q.isEmpty) return true;
       return '${a.name} ${a.tagline} ${a.category}'.toLowerCase().contains(q);

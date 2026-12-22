@@ -61,7 +61,10 @@ class AppSummary {
     required this.play,
     this.package = '',
     this.versionCode = 0,
+    this.premium = false,
   });
+
+  final bool premium;
 
   final String package;
   final int versionCode;
@@ -99,6 +102,7 @@ class AppSummary {
         play: _b(j['play']),
         package: _s(j['package']),
         versionCode: _i(j['version_code']),
+        premium: _b(j['premium']),
       );
 }
 

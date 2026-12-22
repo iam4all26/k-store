@@ -35,6 +35,7 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
   bool _android = true;
   bool _windows = false;
   bool _featured = false;
+  bool _premium = false;
   bool _published = true;
   String _status = 'beta';
   bool _loading = true;
@@ -103,6 +104,7 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
         _android = plats.contains('android');
         _windows = plats.contains('windows');
         _featured = asBool(a['featured']);
+        _premium = asBool(a['premium']);
         _published = asBool(a['published']);
         _status = asString(a['status']);
         _loading = false;
@@ -127,6 +129,7 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
       'platforms': [if (_android) 'android', if (_windows) 'windows'],
       'status': _status,
       'featured': _featured,
+      'premium': _premium,
       'published': _published,
       'links': {for (final k in _kinds.keys) k: _links[k]!.text.trim()},
     };
@@ -383,6 +386,13 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
                   title: const Text('Featured (shown first)'),
                   value: _featured,
                   onChanged: (v) => setState(() => _featured = v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Premium'),
+                  subtitle: const Text('Listed under Premium Apps on the home page'),
+                  value: _premium,
+                  onChanged: (v) => setState(() => _premium = v),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

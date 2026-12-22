@@ -220,6 +220,7 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                     ),
                   const SizedBox(height: 8),
                   Wrap(spacing: 6, runSpacing: 6, children: [
+                    if (s.premium) const TagChip('Premium', color: Color(0xFFD99A00)),
                     for (final p in plats)
                       TagChip(p == 'android' ? 'Android' : 'Windows'),
                     if (s.status.isNotEmpty)
