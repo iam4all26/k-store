@@ -86,40 +86,106 @@ extension KPaletteContext on BuildContext {
 }
 
 class AppTheme {
-  static ThemeData light() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.purpleDark,
-      brightness: Brightness.light,
+  /// The K-Store purple. Material's own purple is greyish, so every control
+  /// below is set to this colour on purpose.
+  static const Color brandLight = Color(0xFF6D28D9);
+  static const Color brandDark = Color(0xFF8B5CF6);
+
+  static ThemeData light() => _build(Brightness.light);
+  static ThemeData dark() => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness b) {
+    final dark = b == Brightness.dark;
+    final pal = dark ? KPalette.dark : KPalette.light;
+    final primary = dark ? brandDark : brandLight;
+    final scheme = ColorScheme.fromSeed(seedColor: brandLight, brightness: b).copyWith(
+      primary: primary,
+      onPrimary: Colors.white,
+      secondary: primary,
+      surfaceTint: Colors.transparent,
+      outline: pal.border,
+      error: AppColors.red,
     );
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    Color faded(Set<WidgetState> st, Color c) =>
+        st.contains(WidgetState.disabled) ? c.withAlpha(110) : c;
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.sheet,
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFE4DFFB),
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      scaffoldBackgroundColor: pal.sheet,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: primary,
+        selectionHandleColor: primary,
+        selectionColor: primary.withAlpha(70),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith((st) => faded(st, primary)),
+          side: WidgetStateProperty.resolveWith(
+              (st) => BorderSide(color: faded(st, primary), width: 1.6)),
+          shape: WidgetStatePropertyAll(shape),
+          textStyle: const WidgetStatePropertyAll(
+              TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
         ),
       ),
-    );
-  }
-
-  static ThemeData dark() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.purple,
-      brightness: Brightness.dark,
-    );
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: KPalette.dark.sheet,
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: KPalette.dark.card,
-        indicatorColor: const Color(0xFF4C2FB8),
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((st) => faded(st, primary)),
+          foregroundColor: const WidgetStatePropertyAll(Colors.white),
+          shape: WidgetStatePropertyAll(shape),
+          textStyle: const WidgetStatePropertyAll(
+              TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith((st) => faded(st, primary)),
+          textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: primary,
+        linearTrackColor: primary.withAlpha(45),
+        circularTrackColor: primary.withAlpha(45),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((st) =>
+            st.contains(WidgetState.selected) ? primary : pal.border),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((st) =>
+            st.contains(WidgetState.selected) ? primary : Colors.transparent),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+        side: BorderSide(color: primary, width: 1.6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      ),
+      radioTheme: RadioThemeData(fillColor: WidgetStatePropertyAll(primary)),
+      chipTheme: const ChipThemeData(showCheckmark: false),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF2A0F6B),
+        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14.5),
+        shape: shape,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: pal.card,
+        shape: shape,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: pal.card,
+        indicatorColor: primary.withAlpha(dark ? 90 : 36),
+        iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(
+            color: st.contains(WidgetState.selected) ? primary : pal.muted)),
+        labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: st.contains(WidgetState.selected) ? primary : pal.muted,
+            )),
       ),
     );
   }

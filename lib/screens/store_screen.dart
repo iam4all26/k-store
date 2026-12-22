@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/pill_chip.dart';
 import '../widgets/ui.dart';
 import 'app_detail_screen.dart';
 
@@ -85,11 +86,7 @@ class _StoreScreenState extends State<StoreScreen> {
     final on = _filter == value;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: on,
-        onSelected: (_) => setState(() => _filter = value),
-      ),
+      child: PillChip(label, selected: on, onTap: () => setState(() => _filter = value)),
     );
   }
 

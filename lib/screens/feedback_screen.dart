@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/api.dart';
 import '../widgets/common.dart';
+import '../widgets/pill_chip.dart';
 import '../widgets/ui.dart';
 
 /// Send a message to the owner. Needs an account (checked before opening).
@@ -61,16 +62,16 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             spacing: 8,
             children: [
               for (final k in const ['idea', 'bug', 'app', 'other'])
-                ChoiceChip(
-                  label: Text(k == 'idea'
+                PillChip(
+                  k == 'idea'
                       ? 'Idea'
                       : k == 'bug'
                           ? 'Problem'
                           : k == 'app'
                               ? 'Request an app'
-                              : 'Other'),
+                              : 'Other',
                   selected: _kind == k,
-                  onSelected: (_) => setState(() => _kind = k),
+                  onTap: () => setState(() => _kind = k),
                 ),
             ],
           ),
