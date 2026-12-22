@@ -5,6 +5,7 @@ import '../services/api.dart';
 import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/tiles.dart';
 import '../widgets/ui.dart';
 import 'admin_apps_screen.dart';
 import 'admin_comments_screen.dart';
@@ -51,32 +52,54 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
   }
 
-  Widget _stat(String label, String value) {
+  Widget _stat(String label, String value, IconData icon, Color color, double width) {
     return Container(
-      width: 104,
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      width: width,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
       decoration: BoxDecoration(
         color: context.kc.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.kc.border),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.kc.border, width: 1.5),
       ),
-      child: Column(
+      child: Row(
         children: [
-          Text(value,
-              style: TextStyle(
-                  color: context.kc.ink, fontSize: 22, fontWeight: FontWeight.w800)),
-          Text(label, style: TextStyle(color: context.kc.muted, fontSize: 12)),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withAlpha(36),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(value,
+                    style: TextStyle(
+                        color: context.kc.ink,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800)),
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: context.kc.muted, fontSize: 12.5)),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _tile(IconData icon, String title, String sub, Widget page) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.purple),
-      title: Text(title, style: TextStyle(color: context.kc.ink)),
-      subtitle: Text(sub, style: TextStyle(color: context.kc.muted)),
-      trailing: Icon(Icons.chevron_right, color: context.kc.muted),
+  Widget _tile(IconData icon, String title, String sub, Widget page, Color color) {
+    return MenuTile(
+      icon: icon,
+      title: title,
+      subtitle: sub,
+      color: color,
       onTap: () async {
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
         _load();
@@ -102,38 +125,31 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           if (_error != null)
             ErrorBox(_error!, onRetry: _load)
           else if (s != null)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _stat('Apps', '${asInt(s['apps'])}'),
-                _stat('Users', '${asInt(s['users'])}'),
-                _stat('Downloads', '${asInt(s['downloads'])}'),
-                _stat('Comments', '${asInt(s['comments'])}'),
-                _stat('Open feedback', '${asInt(s['open_feedback'])}'),
-              ],
-            ),
-          const SizedBox(height: 14),
-          SheetCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _tile(Icons.inbox_outlined, 'Feedback inbox', 'Messages from users',
-                    const AdminFeedbackScreen()),
-                _tile(Icons.forum_outlined, 'Comments', 'Review and remove comments',
-                    const AdminCommentsScreen()),
-                if (admin)
-                  _tile(Icons.apps_outlined, 'Apps', 'Add, edit, hide or delete apps',
-                      const AdminAppsScreen()),
-                if (admin)
-                  _tile(Icons.people_outline, 'Users', 'Roles and bans',
-                      const AdminUsersScreen()),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const PreviewNote(
-              'APK, icon and screenshot files are uploaded in the website admin panel for now.'),
+            LayoutBuilder(builder: (context, box) {
+              final w = (box.maxWidth - 10) / 2;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _stat('Apps', '${asInt(s['apps'])}', Icons.apps_rounded, AppColors.purple, w),
+                  _stat('Users', '${asInt(s['users'])}', Icons.people_alt_rounded, const Color(0xFF2563EB), w),
+                  _stat('Downloads', '${asInt(s['downloads'])}', Icons.download_rounded, AppColors.green, w),
+                  _stat('Comments', '${asInt(s['comments'])}', Icons.forum_rounded, const Color(0xFFEA580C), w),
+                  _stat('Open feedback', '${asInt(s['open_feedback'])}', Icons.inbox_rounded, AppColors.red, box.maxWidth),
+                ],
+              );
+            }),
+          const SizedBox(height: 16),
+          _tile(Icons.inbox_rounded, 'Feedback inbox', 'Messages from users',
+              const AdminFeedbackScreen(), AppColors.red),
+          _tile(Icons.forum_rounded, 'Comments', 'Review and remove comments',
+              const AdminCommentsScreen(), const Color(0xFFEA580C)),
+          if (admin)
+            _tile(Icons.apps_rounded, 'Apps', 'Add, edit, hide or delete apps',
+                const AdminAppsScreen(), AppColors.purple),
+          if (admin)
+            _tile(Icons.people_alt_rounded, 'Users', 'Roles and bans',
+                const AdminUsersScreen(), const Color(0xFF2563EB)),
         ],
       ),
     );

@@ -6,6 +6,7 @@ import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/tiles.dart';
 import '../widgets/ui.dart';
 import 'auth_screen.dart';
 import 'feedback_screen.dart';
@@ -159,13 +160,23 @@ class _AccountScreenState extends State<AccountScreen> {
     pw.dispose();
   }
 
-  Widget _tile(IconData icon, String title, VoidCallback onTap, {Color? color}) {
-    return ListTile(
-      leading: Icon(icon, color: color ?? context.kc.muted),
-      title: Text(title, style: TextStyle(color: color ?? context.kc.ink)),
-      trailing: Icon(Icons.chevron_right, color: context.kc.muted),
-      onTap: onTap,
+  void _about() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('About K-Store'),
+        content: Text(
+            'All Kainuwa apps and software in one place.\n\n${_version.isEmpty ? '' : 'Version $_version'}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Close')),
+        ],
+      ),
     );
+  }
+
+  Widget _tile(IconData icon, String title, VoidCallback onTap,
+      {Color? color, String sub = ''}) {
+    return MenuTile(icon: icon, title: title, subtitle: sub, onTap: onTap, color: color);
   }
 
   @override
@@ -174,8 +185,10 @@ class _AccountScreenState extends State<AccountScreen> {
       listenable: Session.I,
       builder: (context, _) {
         final user = Session.I.user;
+        final shownName =
+            user == null ? '' : (user.displayName.isEmpty ? user.username : user.displayName);
         return GradientPage(
-          title: 'Account',
+          title: 'Profile',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -192,6 +205,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       const SizedBox(height: 14),
                       GradientButton(
                         label: 'Sign in or create account',
+                        icon: Icons.person,
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<bool>(builder: (_) => const AuthScreen()),
                         ),
@@ -203,54 +217,58 @@ class _AccountScreenState extends State<AccountScreen> {
                 SheetCard(
                   child: Row(
                     children: [
-                      AppIcon(url: '', name: user.displayName.isEmpty ? user.username : user.displayName, size: 56),
+                      AppIcon(url: '', name: shownName, size: 62),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              user.displayName.isEmpty ? user.username : user.displayName,
-                              style: TextStyle(color: context.kc.ink, fontSize: 18, fontWeight: FontWeight.w800),
-                            ),
-                            Text('@${user.username}', style: TextStyle(color: context.kc.muted)),
+                            Text(shownName,
+                                style: TextStyle(
+                                    color: context.kc.ink,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w800)),
+                            Text('@${user.username}',
+                                style: TextStyle(color: context.kc.muted)),
+                            if (Session.I.isStaff)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: TagChip(user.role),
+                              ),
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              const SizedBox(height: 12),
-              SheetCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    if (user != null)
-                      _tile(Icons.feedback_outlined, 'Send feedback', () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(builder: (_) => const FeedbackScreen()),
-                          )),
-                    if (user == null)
-                      _tile(Icons.feedback_outlined, 'Send feedback', () async {
-                        if (await requireAccount(context, 'Sign in to send feedback.') && context.mounted) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(builder: (_) => const FeedbackScreen()),
-                          );
-                        }
-                      }),
-                    _tile(Icons.palette_outlined, 'Appearance', _appearance),
-                    if (user != null) _tile(Icons.lock_outline, 'Change password', _changePassword),
-                    if (user != null)
-                      _tile(Icons.logout, 'Sign out', () async {
-                        if (await confirm(context, 'Sign out?', 'You can sign in again any time.', yes: 'Sign out')) {
-                          await Session.I.signOut();
-                        }
-                      }),
-                    if (user != null)
-                      _tile(Icons.delete_forever_outlined, 'Delete my account', _deleteAccount, color: AppColors.red),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              _tile(Icons.feedback_outlined, 'Send feedback', () async {
+                if (user != null ||
+                    await requireAccount(context, 'Sign in to send feedback.')) {
+                  if (!context.mounted) return;
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const FeedbackScreen()),
+                  );
+                }
+              }, sub: 'Tell us what to improve'),
+              _tile(Icons.palette_outlined, 'Appearance', _appearance,
+                  sub: 'Light, dark or follow your phone'),
+              if (user != null)
+                _tile(Icons.lock_outline, 'Change password', _changePassword,
+                    sub: 'Keep your account safe'),
+              _tile(Icons.info_outline, 'About K-Store', _about,
+                  sub: _version.isEmpty ? 'Version' : 'Version $_version'),
+              if (user != null)
+                _tile(Icons.logout, 'Sign out', () async {
+                  if (await confirm(context, 'Sign out?', 'You can sign in again any time.',
+                      yes: 'Sign out')) {
+                    await Session.I.signOut();
+                  }
+                }, color: AppColors.red),
+              if (user != null)
+                _tile(Icons.delete_forever_outlined, 'Delete my account', _deleteAccount,
+                    color: AppColors.red, sub: 'Removes your account and data'),
+              const SizedBox(height: 10),
               Center(
                 child: Text(
                   _version.isEmpty ? 'K-Store' : 'K-Store $_version',

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/api.dart';
 import '../theme/app_theme.dart';
+import '../widgets/category_style.dart';
 import '../widgets/ui.dart';
 import 'app_detail_screen.dart';
 import 'categories_screen.dart';
@@ -404,19 +405,7 @@ class CategoryTile extends StatelessWidget {
         margin: const EdgeInsets.only(right: 12),
         child: Column(
           children: [
-            Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF4C2FB8), Color(0xFF8B5CF6)],
-                ),
-              ),
-              child: Icon(iconFor(name), color: Colors.white, size: 30),
-            ),
+            CategoryIconBox(name, size: 62),
             const SizedBox(height: 6),
             Text(name,
                 maxLines: 1,
