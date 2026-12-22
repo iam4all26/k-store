@@ -232,15 +232,22 @@ Future<bool> confirm(BuildContext context, String title, String text,
 
 InputDecoration fieldDecoration(BuildContext context, String label,
     {String? hint, String? helper}) {
+  OutlineInputBorder border(Color c, [double w = 1.4]) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: c, width: w),
+      );
   return InputDecoration(
     labelText: label,
     hintText: hint,
     helperText: helper,
+    helperMaxLines: 2,
+    helperStyle: TextStyle(color: context.kc.muted, fontSize: 12.5),
+    labelStyle: TextStyle(color: context.kc.muted),
     filled: true,
     fillColor: context.kc.card,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: context.kc.border),
-    ),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    border: border(context.kc.border),
+    enabledBorder: border(context.kc.border),
+    focusedBorder: border(AppColors.purple, 2),
   );
 }

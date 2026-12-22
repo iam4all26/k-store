@@ -201,8 +201,23 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                           color: context.kc.ink,
                           fontSize: 22,
                           fontWeight: FontWeight.w800)),
-                  if (s.tagline.isNotEmpty)
-                    Text(s.tagline, style: TextStyle(color: context.kc.muted)),
+                  Text('Kainuwa Apps', style: TextStyle(color: context.kc.muted)),
+                  if (s.ratingCount > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.star_rounded,
+                              size: 18, color: Color(0xFFFFB800)),
+                          const SizedBox(width: 3),
+                          Text(s.rating.toStringAsFixed(1),
+                              style: TextStyle(
+                                  color: context.kc.ink, fontWeight: FontWeight.w800)),
+                          Text('  (${s.ratingCount} review${s.ratingCount == 1 ? '' : 's'})',
+                              style: TextStyle(color: context.kc.muted, fontSize: 12.5)),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   Wrap(spacing: 6, runSpacing: 6, children: [
                     for (final p in plats)
@@ -238,13 +253,40 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                         ),
                       ),
           ),
+        if (app.screenshots.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const SectionTitle('Screenshots'),
+          SizedBox(
+            height: 250,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final u in app.screenshots)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.network(u,
+                          height: 250,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const SizedBox(width: 140)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (s.tagline.isNotEmpty) Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 4),
+          child: Text(s.tagline, style: TextStyle(color: context.kc.muted)),
+        ),
         if (app.description.isNotEmpty) ...[
           const SizedBox(height: 6),
           SheetCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle('About'),
+                const SectionTitle('About this app'),
                 Text(app.description, style: TextStyle(color: context.kc.ink)),
               ],
             ),
@@ -296,29 +338,6 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
             ),
           ),
         ],
-        if (app.screenshots.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          const SectionTitle('Screenshots'),
-          SizedBox(
-            height: 300,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final u in app.screenshots)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.network(u,
-                          height: 300,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const SizedBox(width: 140)),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
         if (app.changelog.isNotEmpty) ...[
           const SizedBox(height: 12),
           SheetCard(
@@ -341,7 +360,7 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
         const SizedBox(height: 12),
         if (plats.contains('android') && !hasPlay)
           const PreviewNote(
-              'This APK is not from Google Play. When your browser finishes the download, open the file and allow "Install unknown apps" if Android asks.'),
+              'This app is installed by K-Store itself, not by Google Play. If Android asks, allow K-Store to install apps.'),
         if (plats.contains('windows')) ...[
           const SizedBox(height: 8),
           const PreviewNote(

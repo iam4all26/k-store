@@ -22,6 +22,8 @@ class DownloadsScreen extends StatefulWidget {
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
   int _tab = 0; // 0 all, 1 downloading, 2 completed
+  bool _searching = false;
+  String _query = '';
 
   Widget _chip(String label, int i) {
     final sel = _tab == i;
@@ -56,15 +58,37 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       builder: (context, _) {
         final all = DownloadManager.I.tasks;
         final tasks = all.where((t) {
+          if (_query.isNotEmpty &&
+              !t.name.toLowerCase().contains(_query.toLowerCase())) {
+            return false;
+          }
           if (_tab == 1) return t.state != DlState.done;
           if (_tab == 2) return t.state == DlState.done;
           return true;
         }).toList();
         return GradientPage(
           title: 'Downloads',
+          actions: [
+            IconButton(
+              icon: Icon(_searching ? Icons.close : Icons.search, color: Colors.white),
+              onPressed: () => setState(() {
+                _searching = !_searching;
+                if (!_searching) _query = '';
+              }),
+            ),
+          ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_searching)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextField(
+                    autofocus: true,
+                    decoration: fieldDecoration(context, 'Search downloads'),
+                    onChanged: (v) => setState(() => _query = v.trim()),
+                  ),
+                ),
               Row(children: [_chip('All', 0), _chip('Downloading', 1), _chip('Completed', 2)]),
               const SizedBox(height: 14),
               if (tasks.isEmpty)
