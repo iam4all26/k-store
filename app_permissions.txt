@@ -1,0 +1,3 @@
+# One permission per line. The K-Git build workflow adds these to AndroidManifest.xml.
+INTERNET
+ACCESS_NETWORK_STATE

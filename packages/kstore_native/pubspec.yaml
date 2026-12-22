@@ -1,0 +1,18 @@
+name: kstore_native
+description: Tiny Android helper for K-Store (saved settings, open links, app version).
+version: 0.0.1
+publish_to: "none"
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.kainuwa.kstore_native
+        pluginClass: KstoreNativePlugin

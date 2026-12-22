@@ -1,5 +1,5 @@
 # K-Store app - handoff
-Repo: iam4all26/K-Store. Built by the K-Git workflow (never edit `.github/workflows/kgit_build.yml`). Package com.kainuwa.store (app_package.txt), name K-Store (app_name.txt). Icon: put YOUR icon at `assets/icon/app_icon.png` (the workflow uses it; it is not listed in pubspec on purpose).
+Repo: iam4all26/K-Store. Built by the K-Git workflow (never edit `.github/workflows/kgit_build.yml`). Package com.kainuwa.kstore (app_package.txt), name K-Store (app_name.txt). Icon: put YOUR icon at `assets/icon/app_icon.png` (the workflow uses it; it is not listed in pubspec on purpose).
 
 ## Server
 Website: PHP + MySQL (separate project `kstore_php`). API: `https://store.kainuwa.africa/api/index.php?r=<route>`; JSON; header `X-Auth-Token: <token>`. Address is set in `assets/config/api_url.txt`.

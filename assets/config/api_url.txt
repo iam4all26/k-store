@@ -1,0 +1,2 @@
+# Address of your store website (no slash at the end). Must start with https://
+https://store.kainuwa.africa
