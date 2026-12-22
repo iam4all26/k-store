@@ -69,6 +69,47 @@ class KStoreNative {
     }
   }
 
+  /// Folder inside the app where downloaded files are kept.
+  static Future<String?> downloadsDir() async {
+    try {
+      return await _methods.invokeMethod<String>('downloadsDir');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Opens the system installer for a downloaded APK.
+  /// Returns: started, needs_permission, missing or error.
+  static Future<String> installApk(String path) async {
+    try {
+      return await _methods.invokeMethod<String>('installApk', {'path': path}) ?? 'error';
+    } catch (_) {
+      return 'error';
+    }
+  }
+
+  /// Build number of each given package that is installed on this phone.
+  static Future<Map<String, int>> installedVersions(List<String> packages) async {
+    try {
+      final m = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+          'installedVersions', {'packages': packages});
+      final out = <String, int>{};
+      m?.forEach((k, v) => out['$k'] = (v as num).toInt());
+      return out;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Opens an installed app. Returns false if it could not be opened.
+  static Future<bool> openApp(String package) async {
+    try {
+      return await _methods.invokeMethod<bool>('openApp', {'package': package}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static void log(String tag, String message) {
     debugPrint('[$tag] $message');
   }

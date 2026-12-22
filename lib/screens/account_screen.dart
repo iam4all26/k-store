@@ -8,7 +8,9 @@ import '../theme/theme_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/tiles.dart';
 import '../widgets/ui.dart';
+import 'admin_home_screen.dart';
 import 'auth_screen.dart';
+import 'favorites_screen.dart';
 import 'feedback_screen.dart';
 
 class AccountScreen extends StatefulWidget {
@@ -242,6 +244,17 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                 ),
               const SizedBox(height: 14),
+              if (Session.I.isStaff)
+                _tile(Icons.dashboard_customize_rounded, 'Manage store', () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const AdminHomeScreen()),
+                  );
+                }, sub: 'Apps, comments, feedback and users'),
+              _tile(Icons.favorite_rounded, 'Favorites', () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const FavoritesScreen()),
+                );
+              }, color: const Color(0xFFEC4899), sub: 'Apps you saved'),
               _tile(Icons.feedback_outlined, 'Send feedback', () async {
                 if (user != null ||
                     await requireAccount(context, 'Sign in to send feedback.')) {

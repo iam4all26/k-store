@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -148,6 +150,22 @@ class KstoreNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                     }
                 }
             }
+            "installApk" -> result.success(installApk(call.argument<String>("path") ?: ""))
+            "installedVersions" -> {
+                val names = call.argument<List<String>>("packages") ?: emptyList()
+                result.success(installedVersions(names))
+            }
+            "openApp" -> result.success(openApp(call.argument<String>("package") ?: ""))
+            "downloadsDir" -> {
+                val ctx = appContext
+                if (ctx == null) {
+                    result.success(null)
+                } else {
+                    val dir = File(ctx.filesDir, "downloads")
+                    dir.mkdirs()
+                    result.success(dir.absolutePath)
+                }
+            }
             "pickFile" -> {
                 val types = call.argument<List<String>>("types") ?: emptyList()
                 startPick(types, result)
@@ -167,6 +185,59 @@ class KstoreNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                 }
             }
             else -> result.notImplemented()
+        }
+    }
+
+    /** Starts the system installer for a downloaded APK. Returns started, needs_permission, missing or error. */
+    private fun installApk(path: String): String {
+        val ctx = activity ?: appContext ?: return "error"
+        return try {
+            val file = File(path)
+            if (!file.exists()) return "missing"
+            if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
+                val settings = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + ctx.packageName)
+                )
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ctx.startActivity(settings)
+                return "needs_permission"
+            }
+            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".kstore.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW)
+            intent.setDataAndType(uri, "application/vnd.android.package-archive")
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(intent)
+            "started"
+        } catch (e: Exception) {
+            "error"
+        }
+    }
+
+    /** Build number of each installed package (packages that are not installed are left out). */
+    private fun installedVersions(names: List<String>): Map<String, Long> {
+        val ctx = appContext ?: return emptyMap()
+        val out = HashMap<String, Long>()
+        for (n in names) {
+            try {
+                val info = ctx.packageManager.getPackageInfo(n, 0)
+                out[n] = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+            } catch (e: Exception) {
+                // not installed
+            }
+        }
+        return out
+    }
+
+    private fun openApp(pkg: String): Boolean {
+        val ctx = activity ?: appContext ?: return false
+        return try {
+            val intent = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return false
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 }

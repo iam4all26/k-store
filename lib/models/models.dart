@@ -59,8 +59,12 @@ class AppSummary {
     required this.ratingCount,
     required this.downloads,
     required this.play,
+    this.package = '',
+    this.versionCode = 0,
   });
 
+  final String package;
+  final int versionCode;
   final int id;
   final String slug;
   final String name;
@@ -93,6 +97,8 @@ class AppSummary {
         ratingCount: _i(j['rating_count']),
         downloads: _i(j['downloads']),
         play: _b(j['play']),
+        package: _s(j['package']),
+        versionCode: _i(j['version_code']),
       );
 }
 

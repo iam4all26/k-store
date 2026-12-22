@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../services/api.dart';
 import '../services/session.dart';
 import '../theme/app_theme.dart';
+import '../widgets/apk_button.dart';
 import '../widgets/common.dart';
 import '../widgets/ui.dart';
 import 'feedback_screen.dart';
@@ -173,6 +174,10 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
     final s = app.summary;
     final plats = s.platforms;
     final hasPlay = app.links.any((l) => l.kind == 'play');
+    final ordered = [
+      ...app.links.where((l) => l.kind == 'apk'),
+      ...app.links.where((l) => l.kind != 'apk'),
+    ];
     final facts = <List<String>>[
       ['Version', s.version],
       ['Updated', app.updatedOn],
@@ -212,24 +217,26 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
           ],
         ),
         const SizedBox(height: 18),
-        for (var i = 0; i < app.links.length; i++)
+        for (var i = 0; i < ordered.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: i == 0
-                ? GradientButton(
-                    label: app.links[i].label,
-                    icon: _linkIcon(app.links[i].kind),
-                    onPressed: () => _open(app.links[i]),
-                  )
-                : SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: OutlinedButton.icon(
-                      icon: Icon(_linkIcon(app.links[i].kind)),
-                      label: Text(app.links[i].label),
-                      onPressed: () => _open(app.links[i]),
-                    ),
-                  ),
+            child: ordered[i].kind == 'apk'
+                ? ApkButton(app: app, link: ordered[i])
+                : i == 0
+                    ? GradientButton(
+                        label: ordered[i].label,
+                        icon: _linkIcon(ordered[i].kind),
+                        onPressed: () => _open(ordered[i]),
+                      )
+                    : SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: OutlinedButton.icon(
+                          icon: Icon(_linkIcon(ordered[i].kind)),
+                          label: Text(ordered[i].label),
+                          onPressed: () => _open(ordered[i]),
+                        ),
+                      ),
           ),
         if (app.description.isNotEmpty) ...[
           const SizedBox(height: 6),
