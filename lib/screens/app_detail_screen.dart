@@ -29,6 +29,7 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
   bool _loading = true;
   String? _error;
   bool _favorite = false;
+  bool _moreAbout = false;
 
   @override
   void initState() {
@@ -146,7 +147,7 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
   Widget build(BuildContext context) {
     final app = _app;
     return GradientPage(
-      title: widget.title,
+      title: 'App Details',
       actions: [
         if (app != null) ...[
           IconButton(
@@ -170,6 +171,20 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
     );
   }
 
+  Widget _pill(String text, Color? color) {
+    final c = color ?? AppColors.purple;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: c.withAlpha(150), width: 1.3),
+      ),
+      child: Text(text,
+          style: TextStyle(
+              color: color ?? context.kc.ink, fontSize: 12.5, fontWeight: FontWeight.w600)),
+    );
+  }
+
   Widget _body(AppDetail app) {
     final s = app.summary;
     final plats = s.platforms;
@@ -189,6 +204,7 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppIcon(url: s.icon, name: s.name, size: 84),
             const SizedBox(width: 16),
@@ -199,39 +215,34 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                   Text(s.name,
                       style: TextStyle(
                           color: context.kc.ink,
-                          fontSize: 22,
+                          fontSize: 23,
                           fontWeight: FontWeight.w800)),
                   Text('Kainuwa Apps', style: TextStyle(color: context.kc.muted)),
-                  if (s.ratingCount > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.star_rounded,
-                              size: 18, color: Color(0xFFFFB800)),
-                          const SizedBox(width: 3),
-                          Text(s.rating.toStringAsFixed(1),
-                              style: TextStyle(
-                                  color: context.kc.ink, fontWeight: FontWeight.w800)),
-                          Text('  (${s.ratingCount} review${s.ratingCount == 1 ? '' : 's'})',
-                              style: TextStyle(color: context.kc.muted, fontSize: 12.5)),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    if (s.premium) const TagChip('Premium', color: Color(0xFFD99A00)),
-                    for (final p in plats)
-                      TagChip(p == 'android' ? 'Android' : 'Windows'),
-                    if (s.status.isNotEmpty)
-                      TagChip(s.status, color: statusColor(s.status)),
-                    if (s.category.isNotEmpty) TagChip(s.category),
-                  ]),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.star_rounded, size: 19, color: Color(0xFFFFB800)),
+                      const SizedBox(width: 3),
+                      Text(s.ratingCount > 0 ? s.rating.toStringAsFixed(1) : 'New',
+                          style: TextStyle(
+                              color: context.kc.ink, fontWeight: FontWeight.w800)),
+                      if (s.ratingCount > 0)
+                        Text('  (${s.ratingCount} review${s.ratingCount == 1 ? '' : 's'})',
+                            style: TextStyle(color: context.kc.muted, fontSize: 12.5)),
+                    ],
+                  ),
                 ],
               ),
             ),
           ],
         ),
+        const SizedBox(height: 14),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (s.premium) _pill('Premium', const Color(0xFFD99A00)),
+          if (s.category.isNotEmpty) _pill(s.category, null),
+          for (final p in plats) _pill(p == 'android' ? 'Android' : 'Windows', null),
+          if (s.status.isNotEmpty) _pill(s.status, statusColor(s.status)),
+        ]),
         const SizedBox(height: 18),
         for (var i = 0; i < ordered.length; i++)
           Padding(
@@ -255,10 +266,9 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                       ),
           ),
         if (app.screenshots.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          const SectionTitle('Screenshots'),
+          const SizedBox(height: 8),
           SizedBox(
-            height: 250,
+            height: 230,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -266,78 +276,93 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 10),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                       child: Image.network(u,
-                          height: 250,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const SizedBox(width: 140)),
+                          height: 230,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox(width: 120)),
                     ),
                   ),
               ],
             ),
           ),
         ],
-        if (s.tagline.isNotEmpty) Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 4),
-          child: Text(s.tagline, style: TextStyle(color: context.kc.muted)),
-        ),
+        if (s.tagline.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(s.tagline,
+              style: TextStyle(
+                  color: context.kc.ink, fontWeight: FontWeight.w700, fontSize: 15)),
+        ],
         if (app.description.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          SheetCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SectionTitle('About this app'),
-                Text(app.description, style: TextStyle(color: context.kc.ink)),
-              ],
+          const SizedBox(height: 16),
+          const SectionTitle('About this app'),
+          Text(app.description,
+              maxLines: _moreAbout ? null : 4,
+              overflow: _moreAbout ? TextOverflow.visible : TextOverflow.ellipsis,
+              style: TextStyle(color: context.kc.ink, height: 1.4)),
+          if (app.description.length > 160)
+            GestureDetector(
+              onTap: () => setState(() => _moreAbout = !_moreAbout),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(_moreAbout ? 'Less' : 'More...',
+                    style: const TextStyle(
+                        color: AppColors.purple, fontWeight: FontWeight.w800)),
+              ),
             ),
-          ),
         ],
         if (facts.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          SheetCard(
-            child: Wrap(
-              spacing: 28,
-              runSpacing: 12,
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: context.kc.card,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: context.kc.border, width: 1.5),
+            ),
+            child: Row(
               children: [
-                for (final f in facts)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(f[0].toUpperCase(),
-                          style: TextStyle(
-                              color: context.kc.muted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700)),
-                      Text(f[1], style: TextStyle(color: context.kc.ink)),
-                    ],
+                for (var i = 0; i < facts.length; i++) ...[
+                  if (i > 0)
+                    Container(width: 1, height: 30, color: context.kc.border),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(facts[i][1],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: context.kc.ink,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14.5)),
+                        const SizedBox(height: 2),
+                        Text(facts[i][0],
+                            style: TextStyle(color: context.kc.muted, fontSize: 11.5)),
+                      ],
+                    ),
                   ),
+                ],
               ],
             ),
           ),
         ],
         if (app.highlights.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          SheetCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SectionTitle('Highlights'),
-                for (final h in app.highlights)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('•  ', style: TextStyle(color: context.kc.ink)),
-                        Expanded(
-                            child: Text(h, style: TextStyle(color: context.kc.ink))),
-                      ],
-                    ),
+          const SizedBox(height: 16),
+          const SectionTitle('Highlights'),
+          for (final h in app.highlights)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6, right: 10),
+                    child: Icon(Icons.circle, size: 7, color: AppColors.purple),
                   ),
-              ],
+                  Expanded(child: Text(h, style: TextStyle(color: context.kc.ink))),
+                ],
+              ),
             ),
-          ),
         ],
         if (app.changelog.isNotEmpty) ...[
           const SizedBox(height: 12),
