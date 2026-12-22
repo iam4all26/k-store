@@ -7,6 +7,8 @@ import '../models/models.dart';
 import '../services/api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/pill_chip.dart';
+import '../widgets/upload_widgets.dart';
 import '../widgets/ui.dart';
 
 const Map<String, String> _kinds = {
@@ -46,7 +48,10 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
   String _name = '';
   final _fileName = <String, String>{};
   String? _uploading; // 'icon', 'apk' or 'windows' while a file is going up
-  double _progress = 0;
+  int _sent = 0;
+  int _total = 0;
+  double _speed = 0;
+  UploadCancel? _cancel;
 
   static const _fields = [
     'name', 'slug', 'tagline', 'description', 'category', 'version',
@@ -182,42 +187,72 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
     if (f == null || f.path.isEmpty) return;
     setState(() {
       _uploading = kind;
-      _progress = 0;
+      _sent = 0;
+      _total = f.size;
+      _speed = 0;
       _error = null;
+      _cancel = UploadCancel();
     });
+    final started = DateTime.now();
     try {
-      final r = await Api.upload(
-        'admin_app_upload',
-        fields: {'id': '$_id', 'kind': kind},
-        filePath: f.path,
-        fileName: f.name,
-        onProgress: (p) {
-          if (mounted) setState(() => _progress = p);
-        },
-      );
-      if (!mounted) return;
-      setState(() {
-        if (kind == 'icon') {
-          _iconUrl = asString(r['icon']);
-        } else {
+      if (kind == 'icon') {
+        final r = await Api.upload(
+          'admin_app_upload',
+          fields: {'id': '$_id', 'kind': kind},
+          filePath: f.path,
+          fileName: f.name,
+        );
+        if (!mounted) return;
+        setState(() => _iconUrl = asString(r['icon']));
+        showMessage(context, 'Icon updated.');
+      } else {
+        final r = await Api.uploadChunked(
+          appId: _id,
+          kind: kind,
+          filePath: f.path,
+          fileName: f.name,
+          cancel: _cancel,
+          onProgress: (sent, total) {
+            final secs = DateTime.now().difference(started).inMilliseconds / 1000;
+            if (mounted) {
+              setState(() {
+                _sent = sent;
+                _total = total;
+                _speed = secs > 0.5 ? sent / secs : 0;
+              });
+            }
+          },
+        );
+        if (!mounted) return;
+        setState(() {
           _hasFile[kind] = true;
           _fileName[kind] = asString(r['file_name']);
           if (_c['size']!.text.trim().isEmpty) _c['size']!.text = asString(r['size']);
-        }
-      });
-      showMessage(context, kind == 'icon' ? 'Icon updated.' : 'File uploaded.');
+        });
+        showMessage(context, 'File uploaded.');
+      }
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     } finally {
       try {
         File(f.path).deleteSync();
       } catch (_) {}
-      if (mounted) setState(() => _uploading = null);
+      if (mounted) {
+        setState(() {
+          _uploading = null;
+          _cancel = null;
+        });
+      }
     }
   }
 
   Future<void> _removeUpload(String kind) async {
     if (_uploading != null) return;
+    if (!await confirm(context, 'Remove this file?',
+        'It is deleted from the store. You can upload another one.',
+        yes: 'Remove', danger: true)) {
+      return;
+    }
     setState(() => _uploading = kind);
     try {
       final r = await Api.upload('admin_app_upload',
@@ -240,41 +275,52 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
 
   Widget _filesBlock() {
     if (_id == 0) {
-      return const Padding(
-        padding: EdgeInsets.only(bottom: 14),
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
         child: Text('Save the app once, then you can add its icon and files here.',
-            style: TextStyle(fontSize: 13)),
+            style: TextStyle(fontSize: 13, color: context.kc.muted)),
       );
     }
-    final busyIcon = _uploading == 'icon';
+    final idle = _uploading == null;
     Widget fileRow(String kind, String label) {
       final has = _hasFile[kind] == true;
-      final busy = _uploading == kind;
+      final busy = _uploading == kind && kind != 'icon';
       return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(has ? (_fileName[kind] ?? 'uploaded') : 'No file uploaded',
-                      style: const TextStyle(fontSize: 12.5),
-                      overflow: TextOverflow.ellipsis),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label,
+                          style: TextStyle(
+                              color: context.kc.ink, fontWeight: FontWeight.w800)),
+                      Text(has ? (_fileName[kind] ?? 'uploaded') : 'No file uploaded',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: context.kc.muted, fontSize: 12.5)),
+                    ],
+                  ),
+                ),
+                if (!busy) ...[
+                  if (has) RedTextButton('Remove', idle ? () => _removeUpload(kind) : null),
+                  PurpleChipButton(has ? 'Replace' : 'Choose',
+                      onTap: idle ? () => _upload(kind) : null),
                 ],
-              ),
+              ],
             ),
-            OutlinedButton(
-              onPressed: _uploading != null ? null : () => _upload(kind),
-              child: Text(busy ? '${(_progress * 100).round()}%' : (has ? 'Replace' : 'Choose')),
-            ),
-            if (has)
-              IconButton(
-                tooltip: 'Remove',
-                onPressed: _uploading != null ? null : () => _removeUpload(kind),
-                icon: const Icon(Icons.delete_outline),
+            if (busy) ...[
+              const SizedBox(height: 8),
+              UploadProgress(
+                sent: _sent,
+                total: _total,
+                bytesPerSecond: _speed,
+                onCancel: () => _cancel?.cancelled = true,
               ),
+            ],
           ],
         ),
       );
@@ -289,35 +335,30 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
             AppIcon(url: _iconUrl, name: _name, size: 64),
             const SizedBox(width: 14),
             Expanded(
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton(
-                    onPressed: _uploading != null ? null : () => _upload('icon'),
-                    child: Text(busyIcon
-                        ? '${(_progress * 100).round()}%'
-                        : (_iconUrl.isEmpty ? 'Choose icon' : 'Change icon')),
-                  ),
-                  if (_iconUrl.isNotEmpty)
-                    TextButton(
-                      onPressed: _uploading != null ? null : () => _removeUpload('icon'),
-                      child: const Text('Remove'),
+              child: _uploading == 'icon'
+                  ? const Padding(
+                      padding: EdgeInsets.only(right: 12),
+                      child: LinearProgressIndicator(minHeight: 8),
+                    )
+                  : Wrap(
+                      spacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        PurpleChipButton(_iconUrl.isEmpty ? 'Choose icon' : 'Change icon',
+                            onTap: idle ? () => _upload('icon') : null),
+                        if (_iconUrl.isNotEmpty)
+                          RedTextButton('Remove', idle ? () => _removeUpload('icon') : null),
+                      ],
                     ),
-                ],
-              ),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        const Text('Icon: square PNG, JPG or WebP.', style: TextStyle(fontSize: 12.5)),
+        Text('Icon: square PNG, JPG or WebP.',
+            style: TextStyle(fontSize: 12.5, color: context.kc.muted)),
         const SizedBox(height: 14),
         fileRow('apk', 'Android APK'),
         fileRow('windows', 'Windows file (.exe .msi .zip)'),
-        if (_uploading != null && _uploading != 'icon')
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: LinearProgressIndicator(value: _progress),
-          ),
         const SizedBox(height: 6),
       ],
     );
@@ -350,25 +391,23 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
                 _field('tagline', 'Tagline'),
                 _field('description', 'Description', lines: 3),
                 _field('category', 'Category'),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Android'),
-                        value: _android,
-                        onChanged: (v) => setState(() => _android = v ?? false),
-                      ),
-                    ),
-                    Expanded(
-                      child: CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Windows'),
-                        value: _windows,
-                        onChanged: (v) => setState(() => _windows = v ?? false),
-                      ),
-                    ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('Platforms',
+                          style: TextStyle(
+                              color: context.kc.ink, fontWeight: FontWeight.w800)),
+                      PillChip('Android',
+                          selected: _android,
+                          onTap: () => setState(() => _android = !_android)),
+                      PillChip('Windows',
+                          selected: _windows,
+                          onTap: () => setState(() => _windows = !_windows)),
+                    ],
+                  ),
                 ),
                 DropdownButtonFormField<String>(
                   value: const ['stable', 'beta', 'new', ''].contains(_status) ? _status : 'stable',
@@ -413,7 +452,7 @@ class _AdminAppEditScreenState extends State<AdminAppEditScreen> {
                       decoration: fieldDecoration(context, _kinds[k]!,
                           hint: 'https://...',
                           helper: _hasFile[k] == true
-                              ? 'A file is uploaded here (web panel). It is used instead of this link.'
+                              ? 'A file is uploaded above. It is used instead of this link.'
                               : null),
                     ),
                   ),
