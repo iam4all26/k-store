@@ -51,6 +51,24 @@ class KStoreNative {
     }
   }
 
+  /// Lets the user choose a file. The file is copied into the app's cache.
+  /// Returns null when nothing was chosen.
+  static Future<({String path, String name, int size})?> pickFile(
+      List<String> mimeTypes) async {
+    try {
+      final m = await _methods
+          .invokeMethod<Map<dynamic, dynamic>>('pickFile', {'types': mimeTypes});
+      if (m == null) return null;
+      return (
+        path: (m['path'] as String?) ?? '',
+        name: (m['name'] as String?) ?? 'file',
+        size: (m['size'] as num?)?.toInt() ?? 0,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   static void log(String tag, String message) {
     debugPrint('[$tag] $message');
   }

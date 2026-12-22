@@ -1,17 +1,105 @@
 package com.kainuwa.kstore_native
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.OpenableColumns
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.PluginRegistry
+import java.io.File
 
-/** Saved settings, opening web links, and the app's version number. */
-class KstoreNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+/** Saved settings, opening web links, the app's version number, and picking a file. */
+class KstoreNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
+    ActivityAware, PluginRegistry.ActivityResultListener {
     private var channel: MethodChannel? = null
     private var appContext: Context? = null
+    private var activity: Activity? = null
+    private var binding: ActivityPluginBinding? = null
+    private var pendingPick: MethodChannel.Result? = null
+    private val pickCode = 7421
+
+    override fun onAttachedToActivity(b: ActivityPluginBinding) {
+        activity = b.activity
+        binding = b
+        b.addActivityResultListener(this)
+    }
+
+    override fun onDetachedFromActivityForConfigChanges() = detach()
+    override fun onReattachedToActivityForConfigChanges(b: ActivityPluginBinding) = onAttachedToActivity(b)
+    override fun onDetachedFromActivity() = detach()
+
+    private fun detach() {
+        binding?.removeActivityResultListener(this)
+        binding = null
+        activity = null
+    }
+
+    private fun startPick(types: List<String>, result: MethodChannel.Result) {
+        val act = activity
+        if (act == null || pendingPick != null) {
+            result.success(null)
+            return
+        }
+        pendingPick = result
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            intent.addCategory(Intent.CATEGORY_OPENABLE)
+            intent.type = "*/*"
+            if (types.isNotEmpty()) intent.putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
+            act.startActivityForResult(intent, pickCode)
+        } catch (e: Exception) {
+            pendingPick = null
+            result.success(null)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode != pickCode) return false
+        val res = pendingPick ?: return true
+        pendingPick = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            res.success(null)
+            return true
+        }
+        val ctx = appContext
+        if (ctx == null) {
+            res.success(null)
+            return true
+        }
+        // Copy to the app's cache on a background thread (APK files can be large).
+        Thread {
+            var reply: Any? = null
+            try {
+                var name = "file"
+                ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (i >= 0 && c.moveToFirst()) name = c.getString(i) ?: "file"
+                }
+                name = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                val dir = File(ctx.cacheDir, "picks")
+                dir.mkdirs()
+                dir.listFiles()?.forEach { it.delete() }
+                val out = File(dir, name)
+                ctx.contentResolver.openInputStream(uri)?.use { input ->
+                    out.outputStream().use { input.copyTo(it) }
+                }
+                reply = mapOf("path" to out.absolutePath, "name" to name, "size" to out.length())
+            } catch (e: Exception) {
+                reply = null
+            }
+            Handler(Looper.getMainLooper()).post { res.success(reply) }
+        }.start()
+        return true
+    }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
@@ -59,6 +147,10 @@ class KstoreNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                         result.success(false)
                     }
                 }
+            }
+            "pickFile" -> {
+                val types = call.argument<List<String>>("types") ?: emptyList()
+                startPick(types, result)
             }
             "appVersion" -> {
                 val ctx = appContext
