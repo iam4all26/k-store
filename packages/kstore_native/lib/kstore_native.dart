@@ -69,6 +69,15 @@ class KStoreNative {
     }
   }
 
+  /// Folder inside the app where pictures (icons, screenshots) are kept offline.
+  static Future<String?> imageCacheDir() async {
+    try {
+      return await _methods.invokeMethod<String>('iconCacheDir');
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Folder inside the app where downloaded files are kept.
   static Future<String?> downloadsDir() async {
     try {

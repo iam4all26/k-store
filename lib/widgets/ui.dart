@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../screens/auth_screen.dart';
 import '../services/session.dart';
 import '../theme/app_theme.dart';
+import 'cached_picture.dart';
 import 'common.dart';
 
 void showMessage(BuildContext context, String text) {
@@ -43,14 +44,11 @@ class AppIcon extends StatelessWidget {
     if (url.isEmpty) return letter;
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.26),
-      child: Image.network(
-        url,
+      child: CachedPicture(
+        url: url,
         width: size,
         height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => letter,
-        loadingBuilder: (context, child, progress) =>
-            progress == null ? child : letter,
+        placeholder: letter,
       ),
     );
   }

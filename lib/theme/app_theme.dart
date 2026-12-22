@@ -112,6 +112,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Poppins',
       colorScheme: scheme,
       scaffoldBackgroundColor: pal.sheet,
       textSelectionTheme: TextSelectionThemeData(

@@ -8,6 +8,7 @@ import '../services/api.dart';
 import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../widgets/apk_button.dart';
+import '../widgets/cached_picture.dart';
 import '../widgets/common.dart';
 import '../widgets/ui.dart';
 import 'feedback_screen.dart';
@@ -277,10 +278,15 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                     padding: const EdgeInsets.only(right: 10),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: Image.network(u,
+                      child: CachedPicture(
+                        url: u,
+                        height: 230,
+                        placeholder: Container(
+                          width: 120,
                           height: 230,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox(width: 120)),
+                          color: AppColors.purple.withAlpha(30),
+                        ),
+                      ),
                     ),
                   ),
               ],

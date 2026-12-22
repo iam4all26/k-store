@@ -156,6 +156,16 @@ class KstoreNativePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                 result.success(installedVersions(names))
             }
             "openApp" -> result.success(openApp(call.argument<String>("package") ?: ""))
+            "iconCacheDir" -> {
+                val ctx = appContext
+                if (ctx == null) {
+                    result.success(null)
+                } else {
+                    val dir = File(ctx.filesDir, "image_cache")
+                    dir.mkdirs()
+                    result.success(dir.absolutePath)
+                }
+            }
             "downloadsDir" -> {
                 val ctx = appContext
                 if (ctx == null) {
