@@ -59,7 +59,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   void _open(String title, {String? category}) {
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => StoreScreen(title: title, category: category),
+      builder: (_) => StoreScreen(title: title, category: category ?? ''),
     ));
   }
 

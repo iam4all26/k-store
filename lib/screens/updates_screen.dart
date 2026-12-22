@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/store_updates.dart';
+import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/ui.dart';
 import 'app_detail_screen.dart';

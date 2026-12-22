@@ -269,7 +269,8 @@ class DownloadManager extends ChangeNotifier {
         t.state = DlState.paused;
         _running.remove(t.id);
         notifyListeners();
-        return resume(t.id);
+        await resume(t.id);
+        return;
       }
       if (code != 200 && code != 206) {
         await response.drain<void>();
